@@ -1,4 +1,4 @@
-// Import Firebase modules
+// Import Firebase modules (v10.7.1)
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
 import { 
   getAuth, 
@@ -6,17 +6,7 @@ import {
   sendPasswordResetEmail,
   onAuthStateChanged
 } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
-
-// Firebase configuration
-const firebaseConfig = {
-  apiKey: "AIzaSyCrfyU0RpyYgzMiMgZ_x2bWCh_ocwYuX5A",
-  authDomain: "pediasphere-af39f.firebaseapp.com",
-  projectId: "pediasphere-af39f",
-  storageBucket: "pediasphere-af39f.firebasestorage.app",
-  messagingSenderId: "623089231317",
-  appId: "1:623089231317:web:6d5ae4af5709a0dc32495c",
-  measurementId: "G-5K8NNS55M0"
-};
+import { firebaseConfig } from './js/firebase_config.js';
 
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);

@@ -1,18 +1,8 @@
-// Import Firebase modules
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js';
-import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js';
-import { getFirestore, doc, getDoc, updateDoc } from 'https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore.js';
-
-// Firebase configuration (same as dashboard)
-const firebaseConfig = {
-    apiKey: "AIzaSyCrfyU0RpyYgzMiMgZ_x2bWCh_ocwYuX5A",
-    authDomain: "pediasphere-af39f.firebaseapp.com",
-    projectId: "pediasphere-af39f",
-    storageBucket: "pediasphere-af39f.firebasestorage.app",
-    messagingSenderId: "623089231317",
-    appId: "1:623089231317:web:6d5ae4af5709a0dc32495c",
-    measurementId: "G-5K8NNS55M0"
-};
+// Import Firebase modules (v10.7.1)
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+import { getFirestore, doc, getDoc, updateDoc } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+import { firebaseConfig } from './js/firebase_config.js';
 
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
@@ -484,6 +474,34 @@ class ImmunisationManager {
                 window.location.href = 'dashboard.html';
             }
         });
+    }
+
+    async fetchAIVaccinationGuidance(userQuery = '') {
+        try {
+            let childAgeInMonths = 12;
+            if (this.childData) {
+                childAgeInMonths = this.childData.dateOfBirth ? this.calculateAgeFromDOB(this.childData.dateOfBirth) : this.calculateTotalAgeInMonths(this.childData.age);
+            }
+            const startTime = performance.now();
+            const response = await fetch('http://localhost:8000/api/chat/vaccination-guidance', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    child_age_months: childAgeInMonths,
+                    vaccination_history: Object.keys(this.vaccinationProgress || {}).map(k => ({ vaccine: k, status: 'completed' })),
+                    query: userQuery
+                })
+            });
+            if (response.ok) {
+                const result = await response.json();
+                const latencyMs = result.latency_ms ? result.latency_ms.toFixed(2) : (performance.now() - startTime).toFixed(2);
+                console.log(`⚡ [Groq LPU Vaccine Guidance Latency]: ${latencyMs} ms (via FastAPI Backend)`);
+                return result.data;
+            }
+        } catch (err) {
+            console.warn('FastAPI vaccination guidance endpoint error:', err);
+        }
+        return "Always follow standard IAP vaccination schedule and consult your pediatrician.";
     }
 
     // Show notification
