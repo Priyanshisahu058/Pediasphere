@@ -396,8 +396,26 @@
                 try {
                     console.log('🔍 Generating recommendations with Groq AI:', { ageGroup, category, query, budget });
                     
+                    const startTime = performance.now();
+                    try {
+                        const backendRes = await fetch('http://localhost:8000/api/chat/shopping-guide', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ age_group: ageGroup, category: category, query: query, budget: budget })
+                        });
+                        if (backendRes.ok) {
+                            const data = await backendRes.json();
+                            const latencyMs = data.latency_ms ? data.latency_ms.toFixed(2) : (performance.now() - startTime).toFixed(2);
+                            console.log(`⚡ [Groq LPU Shopping Latency]: ${latencyMs} ms (via FastAPI Backend)`);
+                            if (data.recommendations && Array.isArray(data.recommendations)) {
+                                return data.recommendations;
+                            }
+                        }
+                    } catch (backendErr) {
+                        console.warn('FastAPI backend shopping endpoint failed/unreachable, trying direct call...', backendErr);
+                    }
+
                     const prompt = this.createPrompt(ageGroup, category, query, budget);
-                    
                     const response = await this.callGroqAPI(prompt);
                     const recommendations = this.parseGroqResponse(response);
                     

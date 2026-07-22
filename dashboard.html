@@ -216,17 +216,74 @@
 
     <!-- Vaccination Schedule Section -->
     <div class="dashboard-section">
-    <div class="section-header">
-        <h2>🩹 Upcoming Vaccinations</h2>
-        <button class="btn-secondary" onclick="window.open('immunisation.html', '_blank')">
-            View Full Schedule
-        </button>
+      <div class="section-header">
+          <h2>🩹 Upcoming Vaccinations</h2>
+          <button class="btn-secondary" onclick="window.open('immunisation.html', '_blank')">
+              View Full Schedule
+          </button>
+      </div>
+      <div class="vaccination-Progress" id="upcoming-vaccinations">
+          <!-- Vaccination items will be populated by JavaScript -->
+          <div class="loading-message">Loading vaccination schedule...</div>
+      </div>
     </div>
-    <div class="vaccination-Progress" id="upcoming-vaccinations">
-        <!-- Vaccination items will be populated by JavaScript -->
-        <div class="loading-message">Loading vaccination schedule...</div>
-    </div>
-</div>
+
+    <!-- Matplotlib / Seaborn & pandas Analytics Section -->
+    <section class="analytics-section" style="margin-top: 2rem;">
+      <div class="section-header">
+        <h2><i class="fas fa-chart-line"></i> Health Record Analytics & Trends (pandas + Matplotlib/Seaborn)</h2>
+        <span class="badge" style="background: #4F46E5; color: white; padding: 4px 10px; border-radius: 12px; font-size: 0.85rem;">FastAPI Backend</span>
+      </div>
+
+      <div class="analytics-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem; margin-top: 1rem;">
+        <div class="chart-card" style="background: white; padding: 1rem; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); text-align: center;">
+          <h4 style="margin-bottom: 0.5rem; color: #374151;">Weight Trend (Matplotlib)</h4>
+          <img id="chart-weight-trend" src="" alt="Weight Trend Chart" style="max-width: 100%; border-radius: 8px; min-height: 200px; background: #F3F4F6;" />
+        </div>
+
+        <div class="chart-card" style="background: white; padding: 1rem; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); text-align: center;">
+          <h4 style="margin-bottom: 0.5rem; color: #374151;">Nutrient Breakdown (Seaborn)</h4>
+          <img id="chart-nutrient-breakdown" src="" alt="Nutrient Breakdown Chart" style="max-width: 100%; border-radius: 8px; min-height: 200px; background: #F3F4F6;" />
+        </div>
+
+        <div class="chart-card" style="background: white; padding: 1rem; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); text-align: center;">
+          <h4 style="margin-bottom: 0.5rem; color: #374151;">Vaccination Timeline (Seaborn)</h4>
+          <img id="chart-vaccination-timeline" src="" alt="Vaccination Timeline Chart" style="max-width: 100%; border-radius: 8px; min-height: 200px; background: #F3F4F6;" />
+        </div>
+      </div>
+
+      <script>
+        // Load analytics charts from FastAPI backend (decoupled service layer)
+        async function loadAnalyticsCharts() {
+          const userId = "sample_user_123";
+          const backendUrl = "http://localhost:8000/api/analytics";
+
+          try {
+            const [weightRes, nutritionRes, vacRes] = await Promise.all([
+              fetch(`${backendUrl}/weight-trend/${userId}`),
+              fetch(`${backendUrl}/nutrition-breakdown/${userId}`),
+              fetch(`${backendUrl}/vaccination-timeline/${userId}`)
+            ]);
+
+            if (weightRes.ok) {
+              const data = await weightRes.json();
+              document.getElementById('chart-weight-trend').src = `data:image/png;base64,${data.image_base64}`;
+            }
+            if (nutritionRes.ok) {
+              const data = await nutritionRes.json();
+              document.getElementById('chart-nutrient-breakdown').src = `data:image/png;base64,${data.image_base64}`;
+            }
+            if (vacRes.ok) {
+              const data = await vacRes.json();
+              document.getElementById('chart-vaccination-timeline').src = `data:image/png;base64,${data.image_base64}`;
+            }
+          } catch (err) {
+            console.warn("FastAPI analytics backend unavailable. Run `uvicorn backend.main:app --reload` to view Matplotlib/Seaborn charts.", err);
+          }
+        }
+        document.addEventListener('DOMContentLoaded', loadAnalyticsCharts);
+      </script>
+    </section>
   </main>
 
   <!-- Child Form Modal -->
