@@ -318,7 +318,29 @@ Always maintain a caring, professional tone and prioritize child safety.`;
         // Add current user message
         messages.push({ role: 'user', content: userMessage });
 
-        const response = await fetch(this.apiUrl, {
+        const startTime = performance.now();
+        let data;
+        let response;
+        try {
+            // Attempt decoupled FastAPI backend first
+            response = await fetch('http://localhost:8000/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: userMessage, history: recentHistory })
+            });
+
+            if (response.ok) {
+                data = await response.json();
+                const latencyMs = data.latency_ms ? data.latency_ms.toFixed(2) : (performance.now() - startTime).toFixed(2);
+                console.log(`⚡ [Groq LPU Inference Latency]: ${latencyMs} ms (via FastAPI Backend)`);
+                return data.reply;
+            }
+        } catch (backendErr) {
+            console.warn('FastAPI backend not reachable, connecting directly to Groq API...', backendErr);
+        }
+
+        // Direct Groq API call fallback
+        response = await fetch(this.apiUrl, {
             method: 'POST',
             headers: {
                 'Authorization': `Bearer ${this.apiKey}`,
@@ -337,7 +359,9 @@ Always maintain a caring, professional tone and prioritize child safety.`;
             throw new Error(`HTTP error! status: ${response.status}`);
         }
 
-        const data = await response.json();
+        data = await response.json();
+        const latencyMs = (performance.now() - startTime).toFixed(2);
+        console.log(`⚡ [Groq LPU Inference Latency]: ${latencyMs} ms (Direct Client Call)`);
         return data.choices[0].message.content;
     }
 
